@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CHASE Laut Lepas 2D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#063d63;font-family:Arial,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;color:#fff;font-weight:900;text-shadow:0 2px 5px #001b35;pointer-events:none}#brand{font-size:16px;background:linear-gradient(135deg,#062e50dd,#0d6588cc);padding:9px 12px;border:1px solid #9ce9ff88;border-radius:14px;box-shadow:0 5px 18px #001b3555}#stats{text-align:right;font-size:13px;line-height:1.5;background:linear-gradient(135deg,#062e50dd,#0d6588cc);padding:9px 12px;border:1px solid #9ce9ff88;border-radius:14px;box-shadow:0 5px 18px #001b3555}
+#alert{position:fixed;top:72px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#9d1629,#ed3548);color:#fff;padding:9px 15px;border:1px solid #ffb2ba;border-radius:20px;font-weight:900;font-size:12px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 15px #5b071b88}
+#joy{position:fixed;left:20px;bottom:25px;width:126px;height:126px;border:2px solid #b8f3ffcc;border-radius:50%;background:radial-gradient(circle,#ffffff25,#062e5066);box-shadow:0 0 20px #7be4ff44,inset 0 0 20px #7be4ff22;touch-action:none}#stick{position:absolute;left:34px;top:34px;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#fff,#8be7ff);box-shadow:0 3px 12px #00364b88,inset 0 1px 4px #fff}
+#buttons{position:fixed;right:17px;bottom:28px;display:flex;flex-direction:column;gap:10px}button{position:relative;z-index:2;pointer-events:auto;min-width:112px;padding:14px 14px;border:1px solid #b7edff;border-radius:15px;background:linear-gradient(145deg,#0c4b70f5,#062b48f5);color:white;font-size:13px;font-weight:900;box-shadow:0 5px 15px #00223c77,inset 0 1px 0 #ffffff55;touch-action:manipulation}#turbo{background:#c36c19}#drift{background:#6b3c9c}#spray{background:#147d9a}
+#hint{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:11px;color:white;text-shadow:0 2px 4px #00334b;white-space:nowrap;pointer-events:none}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#031e35aa,#086f95aa);backdrop-filter:blur(5px);color:white;text-align:center}#panel{background:linear-gradient(145deg,#0b4464f5,#06243df5);border:1px solid #83e5ff;border-radius:24px;padding:23px;width:min(86%,340px);box-shadow:0 18px 45px #00172e99,inset 0 1px 0 #ffffff33}#panel h1{margin:0 0 8px;font-size:25px}#panel p{font-size:13px;line-height:1.5;color:#d4eff6}#start{width:100%;background:#e78a25;color:#142b35}
+
+#overlay.lobby{z-index:20;pointer-events:auto;align-items:stretch;justify-content:stretch;background:linear-gradient(180deg,#04192bdc,#063d64aa 45%,#031a30ee);backdrop-filter:blur(2px);overflow:auto;padding:16px}
+#panel.lobbyPanel{position:relative;z-index:21;pointer-events:auto;width:min(100%,980px);max-width:980px;margin:auto;padding:0;background:transparent;border:0;box-shadow:none;text-align:left}
+.lobbyTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.lobbyLogo{font-weight:1000;font-size:clamp(22px,5vw,38px);letter-spacing:1px;color:#fff;text-shadow:0 3px 15px #00b7ff}.lobbyTag{font-size:11px;font-weight:800;letter-spacing:2px;color:#8ceaff}
+.lobbyScene{height:clamp(220px,38vh,340px);position:relative;border:1px solid #6edbff66;border-radius:24px;margin:14px 0;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#45c2dd 0%,#087da6 36%,#064c79 75%,#032c4d 100%);box-shadow:inset 0 0 45px #001e45aa,0 12px 30px #00142c88}
+.lobbyScene:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(170deg,transparent 0 18px,#b6f4ff16 19px 21px,transparent 22px 42px);animation:seaMove 5s linear infinite}
+.lobbySun{position:absolute;top:24px;right:12%;width:55px;height:55px;border-radius:50%;background:#ffe9a2;box-shadow:0 0 50px 18px #ffde8a66}
+.lobbyBoatWrap{position:absolute;left:50%;top:52%;width:min(70vw,430px);height:170px;transform:translate(-50%,-50%);perspective:1000px;filter:drop-shadow(0 20px 15px #00172c88)}
+.lobbyBoat{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:boatBob 3.6s ease-in-out infinite;filter:drop-shadow(0 16px 12px #00152c88)}.lobbyBoat:before{content:"";position:absolute;inset:12% 8% 13%;background:linear-gradient(145deg,#671023,#9b1730 45%,#3d0718);clip-path:polygon(88% 25%,70% 8%,39% 14%,20% 28%,8% 46%,14% 65%,39% 83%,67% 80%,87% 55%);transform:translateY(13px) translateZ(-20px);filter:brightness(.72);border-radius:12px}.lobbyBoat:after{content:"";position:absolute;left:16%;right:13%;bottom:15%;height:12px;background:linear-gradient(90deg,#54e7ff66,#ffffffbb,#54e7ff66);border-radius:50%;filter:blur(7px);transform:translateZ(-24px)}
+.lobbyBoat svg{width:100%;height:100%;overflow:visible;transform:rotateX(42deg) rotateZ(calc(-17deg + var(--yaw, 0deg))) scale(1.08);transform-style:preserve-3d}.boatShadow{position:absolute;left:10%;right:10%;bottom:5%;height:24px;border-radius:50%;background:#001e3b88;filter:blur(12px)}
+.lobbySceneCaption{position:absolute;left:15px;bottom:13px;font-size:11px;font-weight:900;letter-spacing:1.5px;color:#dffaff;text-shadow:0 2px 5px #00243a}
+.lobbyGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lobbyCard{background:linear-gradient(145deg,#0b4264dd,#06243fee);border:1px solid #80e2ff66;border-radius:18px;padding:13px;color:white;box-shadow:0 8px 20px #001c3a55}.lobbyCard h3{font-size:14px;margin:0 0 8px}.lobbyCard p{font-size:11px;color:#bfe8f5;margin:0 0 10px;line-height:1.4}.lobbyCard button,.lobbyAction{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation;min-width:0;width:100%;padding:11px;border-radius:12px;font-size:12px;background:linear-gradient(135deg,#147eaa,#075079);border-color:#8deaff}.skinRow{display:flex;gap:7px;margin:8px 0}.skinBtn{flex:1;min-width:0!important;padding:8px 4px!important;font-size:10px!important;border-radius:10px!important}.skinBtn.selected{outline:2px solid #ffe16b;background:linear-gradient(135deg,#b76b17,#8a4211)}.lobbyActions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:10px}.lobbyAction.upg{background:linear-gradient(135deg,#176da0,#104263)}.lobbyAction.start{background:linear-gradient(135deg,#ffb52e,#e76c16);color:#182e3b;font-size:16px;padding:15px;border-color:#ffe6a4}.coinsPill{padding:7px 10px;background:#062e4fbb;border:1px solid #ffdc7a66;border-radius:20px;color:#ffe07c;font-weight:900;font-size:12px}
+#overlay[data-skin="blue"] .lobbyBoat svg{filter:hue-rotate(165deg) saturate(1.2)}#overlay[data-skin="gold"] .lobbyBoat svg{filter:hue-rotate(32deg) saturate(1.35)}
+#upgradeModal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;background:#001629cc;backdrop-filter:blur(6px)}#upgradeBox{width:min(92%,420px);background:linear-gradient(145deg,#0c496a,#06243d);border:1px solid #81e5ff;border-radius:22px;padding:17px;color:white;box-shadow:0 20px 50px #00152c}#upgradeBox h2{margin:0 0 6px}#upgradeBox .upgradeLine{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff20}#upgradeBox .upgradeLine button{min-width:95px;padding:9px;font-size:11px;background:#1576a2}#upgradeBox .closeUp{width:100%;margin-top:12px;background:#254a63}
+@keyframes seaMove{from{background-position:0 0}to{background-position:0 120px}}@keyframes boatBob{0%,100%{transform:translateY(0) rotateZ(-1deg)}50%{transform:translateY(-9px) rotateZ(1deg)}}
+@media(max-width:520px){#overlay.lobby{padding:12px}.lobbyGrid{grid-template-columns:1fr 1fr}.lobbyCard{padding:10px}.lobbyScene{height:230px}.lobbyBoatWrap{width:90vw;height:150px}.lobbyCard p{font-size:10px}.lobbyActions{grid-template-columns:1fr 1.5fr}}
+
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="brand">CHASE: <span style="color:#ffd16c">LAUT LEPAS</span></div><div id="stats">JARAK: <span id="distance">0</span> m<br>SKOR: <span id="score">0</span></div></div>
+<div id="alert">POLISI SEDANG MENGEJAR!</div>
+<div id="joy"><div id="stick"></div></div>
+<div id="buttons"><button id="turbo">TURBO</button><button id="drift">DRIFT</button><button id="spray">AUTO BLASTER: ON</button><button id="sound">🔊 SOUND: ON</button><button id="pause">JEDA</button></div>
+<div id="hint">Joystick: arah · TURBO: cepat · DRIFT: selip · AUTO BLASTER: tembak otomatis</div>
+<div id="overlay" class="lobby"><div id="panel" class="lobbyPanel">
+<div class="lobbyTop"><div><div class="lobbyLogo">CHASE <span style="color:#ffcf57">LAUT LEPAS</span></div><div class="lobbyTag">JETSKI PURSUIT · OPEN SEA</div></div><div class="coinsPill">🪙 <span id="coins">0</span></div></div>
+<div class="lobbyScene"><div class="lobbySun"></div><div class="boatShadow"></div><div class="lobbyBoatWrap"><div class="lobbyBoat"><svg viewBox="0 0 520 220" aria-label="Jetski 3D showcase"><defs><linearGradient id="hullG" x1="0" x2="0.8" y1="0" y2="1"><stop offset="0" stop-color="#ff6269"/><stop offset=".45" stop-color="#e62c40"/><stop offset="1" stop-color="#8c1029"/></linearGradient><linearGradient id="deckG" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff5b4"/><stop offset="1" stop-color="#ffc43d"/></linearGradient><linearGradient id="glassG" x1="0" x2="1"><stop stop-color="#b9f5ff"/><stop offset="1" stop-color="#1675a4"/></linearGradient></defs><ellipse cx="263" cy="175" rx="205" ry="27" fill="#00345c" opacity=".35"/><path d="M445 103 Q415 53 311 42 L170 51 Q98 68 56 111 Q36 133 69 153 Q120 188 260 190 Q390 185 445 103Z" fill="#7a1026" stroke="#ffc2c6" stroke-width="3"/><path d="M433 102 Q405 58 308 48 L176 57 Q102 75 66 112 Q51 130 78 148 Q135 178 260 180 Q382 173 433 102Z" fill="url(#hullG)"/><path d="M382 100 Q338 65 249 64 L155 78 Q108 94 83 118 Q137 147 256 157 Q355 149 382 100Z" fill="#f8f5ec"/><path d="M360 99 Q321 78 250 76 L174 88 Q133 100 108 117 Q159 138 260 145 Q331 137 360 99Z" fill="url(#deckG)"/><path d="M245 82 Q289 74 330 91 L340 105 Q305 118 254 114 L218 103Z" fill="#122d45"/><path d="M254 86 Q287 80 320 94 L326 103 Q294 112 257 108Z" fill="url(#glassG)" stroke="#7adfff" stroke-width="2"/><path d="M175 100 Q213 98 235 107 L236 125 Q202 130 174 119Z" fill="#172e42"/><path d="M185 104 Q209 102 226 109 L226 119 Q204 123 185 115Z" fill="#4a9bb7"/><path d="M110 119 Q157 139 250 145 Q318 139 353 117" fill="none" stroke="#e72c3e" stroke-width="8"/><path d="M88 135 Q185 168 294 164 Q360 154 408 122" fill="none" stroke="#fff" stroke-width="3" opacity=".65"/><path d="M66 112 Q58 133 78 148 Q130 178 260 180" fill="none" stroke="#ffcf56" stroke-width="4"/><circle cx="270" cy="120" r="15" fill="#192b3d"/><circle cx="278" cy="114" r="7" fill="#e6b18b"/><path d="M250 119 Q273 127 293 120" fill="none" stroke="#152b40" stroke-width="7" stroke-linecap="round"/><path d="M394 104 L432 97 L414 117" fill="#ffcf57"/><text x="285" y="155" fill="#9b1930" font-size="18" font-weight="900" text-anchor="middle" transform="rotate(-3 285 155)">CHASE</text></svg></div></div><div class="lobbySceneCaption">YOUR RIDE · READY FOR THE CHASE</div></div>
+<div class="lobbyGrid"><div class="lobbyCard"><h3>⚙️ PENINGKATAN</h3><p>Perkuat kecepatan dan senjata jetski.</p><button data-action="upgrades">BUKA PENINGKATAN</button></div><div class="lobbyCard"><h3>🎨 SKIN KAPAL</h3><p>Pilih warna jetski sebelum berangkat.</p><div class="skinRow"><button class="skinBtn selected" data-action="skin" data-skin="red">MERAH</button><button class="skinBtn" data-action="skin" data-skin="blue">BIRU</button><button class="skinBtn" data-action="skin" data-skin="gold">GOLD</button></div></div></div>
+<div class="lobbyActions"><button class="lobbyAction upg" data-action="upgrades">⚙ PENINGKATAN</button><button class="lobbyAction start" id="start" data-action="start">▶ MULAI BERMAIN</button></div></div></div>
+<div id="upgradeModal"><div id="upgradeBox"><h2>⚙ PENINGKATAN</h2><p style="font-size:12px;color:#c4eaf5">Gunakan koin dari skor permainan.</p><div id="upgradeList"></div><button class="closeUp" data-action="close-upgrades">KEMBALI KE LOBBY</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,D;
+function resize(){W=innerWidth;H=innerHeight;const mobile=Math.min(W,H)<800;D=Math.min(devicePixelRatio||1,mobile?1.0:1.35);canvas.width=Math.floor(W*D);canvas.height=Math.floor(H*D);ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
+const joyEl=document.getElementById('joy'),stick=document.getElementById('stick');let joyX=0,joyY=0,pid=null,turbo=false,drifting=false,running=false,paused=false,over=false,player,police=[],foam=[],splashes=[],shots=[],explosions=[],time=0,dist=0,score=0,last=0,grace=0,sprayCooldown=0,fireClock=0,deathFx=false;
+function moveJoy(e){let r=joyEl.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=42;if(l>m){x*=m/l;y*=m/l}joyX=x/m;joyY=y/m;stick.style.transform='translate('+x+'px,'+y+'px)'}
+joyEl.onpointerdown=e=>{pid=e.pointerId;joyEl.setPointerCapture(pid);moveJoy(e)};joyEl.onpointermove=e=>{if(pid===e.pointerId)moveJoy(e)};function release(){pid=null;joyX=joyY=0;stick.style.transform='translate(0,0)'}joyEl.onpointerup=release;joyEl.onpointercancel=release;
+document.getElementById('turbo').onpointerdown=()=>{turbo=true;if(soundOn)tone(250,.12,'sawtooth',.08,300)};document.getElementById('turbo').onpointerup=()=>turbo=false;document.getElementById('turbo').onpointercancel=()=>turbo=false;
+const driftBtn=document.getElementById('drift');driftBtn.onpointerdown=()=>{drifting=true;if(soundOn)noiseSound(.22,.1,500)};driftBtn.onpointerup=()=>drifting=false;driftBtn.onpointercancel=()=>drifting=false;
+const sprayBtn=document.getElementById('spray');
+sprayBtn.disabled=true;
+function fireAuto(){
+ let target=null,best=720;
+ for(const p of police){const d=Math.hypot(p.x-player.x,p.y-player.y);if(d<best){best=d;target=p;}}
+ if(!target)return;
+ const a=Math.atan2(target.y-player.y,target.x-player.x);
+ shots.push({x:player.x+Math.cos(a)*28,y:player.y+Math.sin(a)*28,a,v:520,life:1.5});tone(780,.07,'square',.045,-250);
+}
+
+function reset(){player={x:0,y:0,a:-Math.PI/2,v:0};police=[{x:-W*.95,y:-H*1.05,a:.25,v:3.15,hp:100,maxHp:100},{x:W*.95,y:-H*1.15,a:2.4,v:3.0,hp:100,maxHp:100}];foam=[];splashes=[];shots=[];explosions=[];deathFx=false;sprayCooldown=0;fireClock=0;time=dist=score=0;grace=7;over=false;document.getElementById('distance').textContent='0';document.getElementById('score').textContent='0'}
+function start(){initAudio();reset();running=true;paused=false;document.getElementById('overlay').style.display='none';document.getElementById('upgradeModal').style.display='none';document.getElementById('pause').textContent='JEDA';tone(420,.12);last=performance.now()}
+// Robust lobby interaction delegation: works after lobby HTML is rebuilt after GAME OVER.
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;const action=b.dataset.action;if(action==='start')start();else if(action==='upgrades')openUpgrades();else if(action==='skin')chooseSkin(b.dataset.skin);else if(action==='buy')buyUpgrade(b.dataset.upgrade);else if(action==='close-upgrades')closeUpgrades();});
+document.getElementById('pause').onclick=()=>{if(!running||over)return;paused=!paused;document.getElementById('pause').textContent=paused?'LANJUT':'JEDA'};
+function pathRound(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath()}
+function drawWater(){
+ const t=time,sea=ctx.createLinearGradient(0,0,0,H);sea.addColorStop(0,'#087da7');sea.addColorStop(.42,'#075f91');sea.addColorStop(1,'#043d69');ctx.fillStyle=sea;ctx.fillRect(0,0,W,H);
+ // broad rolling wave bands with soft highlights
+ for(let row=0;row<5;row++){let base=(row*131+t*18)%(H+120)-60;ctx.beginPath();for(let x=-30;x<W+30;x+=30){let y=base+Math.sin(x*.009+t*.55+row)*8+Math.sin(x*.019-t*.28)*3;if(x===-30)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=row%3===0?'#70d9ef':'#22a6ce';ctx.globalAlpha=row%3===0?.13:.075;ctx.lineWidth=row%3===0?3:1.5;ctx.stroke()}
+ // animated sparkles and short water streaks
+ for(let i=0;i<30;i++){let x=(i*157+t*(18+(i%7)*3))%(W+24)-12,y=(i*97+t*(10+(i%5)*4))%(H+30)-15;ctx.strokeStyle=i%5===0?'#d9ffff':'#75d9f3';ctx.globalAlpha=.1+(i%4)*.035;ctx.lineWidth=i%5===0?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+7+(i%4)*3,y-1);ctx.stroke()}
+ ctx.globalAlpha=1;
+ // faint long swells, foam flecks
+ for(let i=0;i<3;i++){let x=(i*311+t*6)%(W+100)-50,y=(i*139+t*13)%(H+80)-40;ctx.strokeStyle='#c8f7ff';ctx.globalAlpha=.08;ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,65,15,.15,0,Math.PI*2);ctx.stroke()}
+ ctx.globalAlpha=1;
+}
+function drawSki(x,y,a,policeMode){ctx.save();ctx.translate(x,y);ctx.rotate(a);
+ // moving water shadow + hull wake
+ ctx.globalAlpha=.23;ctx.fillStyle='#001c36';ctx.beginPath();ctx.ellipse(-4,8,39,19,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ ctx.fillStyle='#e8ffff';ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(-27,0);ctx.lineTo(-62,-13);ctx.quadraticCurveTo(-48,-2,-43,0);ctx.quadraticCurveTo(-48,2,-62,13);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+ // sleek hull, colored deck
+ let palette={red:['#e92d37','#9e1827','#ffd94d'],blue:['#24a9e8','#064c88','#f2f8ff'],gold:['#e8b32c','#825317','#fff1a3']};let sp=palette[boatSkin]||palette.red;let hull=policeMode?'#dce8f0':sp[0],dark=policeMode?'#20364e':sp[1],accent=policeMode?'#20b9ff':sp[2];
+ ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(34,0);ctx.quadraticCurveTo(24,-17,-7,-17);ctx.lineTo(-28,-10);ctx.quadraticCurveTo(-38,0,-28,10);ctx.lineTo(-7,17);ctx.quadraticCurveTo(24,17,34,0);ctx.fill();
+ ctx.fillStyle=hull;ctx.beginPath();ctx.moveTo(31,0);ctx.quadraticCurveTo(21,-14,-7,-13);ctx.lineTo(-24,-8);ctx.quadraticCurveTo(-31,0,-24,8);ctx.lineTo(-7,13);ctx.quadraticCurveTo(21,14,31,0);ctx.fill();
+ // deck panel and sharp trim
+ ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-8,-6);ctx.lineTo(-19,0);ctx.lineTo(-8,6);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=policeMode?'#31536e':'#a61d29';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-19,-7);ctx.moveTo(22,0);ctx.lineTo(-19,7);ctx.stroke();
+ // windshield and seat
+ ctx.fillStyle='#112c43';pathRound(-15,-6,22,12,5);ctx.fill();ctx.fillStyle='#65d7ff';ctx.globalAlpha=.65;pathRound(-12,-4,14,8,3);ctx.fill();ctx.globalAlpha=1;
+ ctx.fillStyle='#172c3d';ctx.beginPath();ctx.ellipse(0,0,7,9,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d8a17d';ctx.beginPath();ctx.arc(7,0,4.2,0,Math.PI*2);ctx.fill();
+ if(policeMode){ctx.fillStyle='#ff303d';ctx.shadowColor='#ff233b';ctx.shadowBlur=12;ctx.fillRect(-8,-17,8,4);ctx.fillStyle='#36c9ff';ctx.shadowColor='#28bfff';ctx.fillRect(4,-17,8,4);ctx.shadowBlur=0;ctx.fillStyle='#163652';ctx.font='bold 7px Arial';ctx.textAlign='center';ctx.fillText('POLICE',-4,10)}else{ctx.fillStyle='#fff';ctx.font='bold 7px Arial';ctx.textAlign='center';ctx.fillText('RIDER',-3,10)}
+ ctx.restore()}
+function drawBuoy(x,y){ctx.save();ctx.translate(x,y);ctx.strokeStyle='#3c5964';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,38);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e5f3f5';ctx.beginPath();ctx.ellipse(0,4,17,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff7a1a';ctx.beginPath();ctx.ellipse(0,0,16,11,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,6,11,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff7a1a';ctx.beginPath();ctx.ellipse(0,0,3,11,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff8';ctx.beginPath();ctx.arc(-5,-5,3,0,Math.PI*2);ctx.fill();ctx.restore()}
+function drawBoundaryNet(){
+ // Render only nearby sections of the perimeter net to keep mobile FPS high.
+ ctx.save();ctx.strokeStyle='#d8f7ff77';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(-2500,-2500);ctx.lineTo(2500,-2500);ctx.lineTo(2500,2500);ctx.lineTo(-2500,2500);ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+ const left=Math.max(-2500,player.x-W/2-120),right=Math.min(2500,player.x+W/2+120),top=Math.max(-2500,player.y-H/2-120),bottom=Math.min(2500,player.y+H/2+120);
+ function horizontal(y){if(Math.abs(y-player.y)>H/2+120)return;let x0=Math.floor(left/100)*100,x1=Math.ceil(right/100)*100;ctx.strokeStyle='#b6e5ec66';ctx.lineWidth=1;for(let x=x0;x<x1;x+=100){ctx.beginPath();ctx.moveTo(x,y-18);ctx.lineTo(x+100,y-18);ctx.moveTo(x,y+18);ctx.lineTo(x+100,y+18);ctx.moveTo(x,y-18);ctx.lineTo(x+100,y+18);ctx.moveTo(x+100,y-18);ctx.lineTo(x,y+18);ctx.stroke();ctx.fillStyle='#263f4a';ctx.fillRect(x-3,y-23,6,46);ctx.fillStyle='#ffbd35';ctx.beginPath();ctx.arc(x,y-25,4,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#263f4a';ctx.fillRect(x1-3,y-23,6,46)}
+ function vertical(x){if(Math.abs(x-player.x)>W/2+120)return;let y0=Math.floor(top/100)*100,y1=Math.ceil(bottom/100)*100;ctx.strokeStyle='#b6e5ec66';ctx.lineWidth=1;for(let y=y0;y<y1;y+=100){ctx.beginPath();ctx.moveTo(x-18,y);ctx.lineTo(x-18,y+100);ctx.moveTo(x+18,y);ctx.lineTo(x+18,y+100);ctx.moveTo(x-18,y);ctx.lineTo(x+18,y+100);ctx.moveTo(x+18,y);ctx.lineTo(x-18,y+100);ctx.stroke();ctx.fillStyle='#263f4a';ctx.fillRect(x-3,y-3,6,46);ctx.fillStyle='#ffbd35';ctx.beginPath();ctx.arc(x,y-5,4,0,Math.PI*2);ctx.fill()}}
+ horizontal(-2500);horizontal(2500);vertical(-2500);vertical(2500);ctx.restore()}
+function drawSceneryShips(){
+ // distant anchored cargo and patrol vessels in the open sea
+ const ships=[[-1450,-1150,0.3], [1320,-1750,2.7],[-1750,820,-.25],[1680,1150,3.2],[800,-450,1.9],[-900,1550,-1.4]];
+ ships.forEach((s,i)=>{let sx=s[0],sy=s[1],a=s[2];if(Math.abs(sx-player.x)>W/2+180||Math.abs(sy-player.y)>H/2+180)return;ctx.save();ctx.translate(sx,sy);ctx.rotate(a);ctx.globalAlpha=.83;ctx.fillStyle='#001d35';ctx.beginPath();ctx.moveTo(65,0);ctx.lineTo(45,24);ctx.lineTo(-85,24);ctx.lineTo(-110,4);ctx.lineTo(-98,-20);ctx.lineTo(40,-20);ctx.closePath();ctx.fill();ctx.fillStyle=i%2?'#d8e2e8':'#e9e4d4';ctx.fillRect(-45,-19,65,28);ctx.fillStyle=i%2?'#d64a4b':'#e08a39';ctx.fillRect(-33,-14,13,11);ctx.fillRect(-15,-14,13,11);ctx.fillRect(3,-14,13,11);ctx.fillStyle='#edf7fb';ctx.fillRect(22,-26,23,8);ctx.fillRect(28,-34,10,8);ctx.fillStyle='#506c7d';ctx.fillRect(-78,-12,28,18);ctx.fillStyle='#a4d8e7';ctx.globalAlpha=.45;ctx.beginPath();ctx.ellipse(-120,0,32,9,0,0,Math.PI*2);ctx.fill();ctx.restore()})}
+function makeExplosion(x,y,large=false,silent=false){
+ const count=large?16:10, life=large?1.0:.7;
+ if(explosions.length>3)explosions.shift();explosions.push({x,y,life,max:life,large,particles:Array.from({length:count},()=>{let a=Math.random()*Math.PI*2,sp=(large?90:65)+Math.random()*(large?260:180);return {a,sp,r:2+Math.random()*5,kind:Math.random()};})});
+ if(splashes.length>14)splashes.shift();splashes.push({x,y,r:large?30:20,life:.75});
+ if(!silent){noiseSound(large?.65:.38,large?.24:.17,large?450:850);tone(large?75:110,large?.7:.38,'sawtooth',large?.18:.13,large? -45: -70);}
+}
+function updateExplosions(dt){explosions.forEach(e=>e.life-=dt);explosions=explosions.filter(e=>e.life>0)}
+function drawExplosions(){explosions.forEach(e=>{if(Math.abs(e.x-player.x)>W/2+160||Math.abs(e.y-player.y)>H/2+160)return;let k=e.life/e.max,age=1-k;ctx.save();ctx.globalAlpha=k*.75;let rad=(e.large?48:30)+age*(e.large?100:65);let g=ctx.createRadialGradient(e.x,e.y,2,e.x,e.y,rad);g.addColorStop(0,'#fff9b0');g.addColorStop(.22,'#ffdd55');g.addColorStop(.5,'#ff7a22');g.addColorStop(1,'#d9321600');ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,rad,0,Math.PI*2);ctx.fill();e.particles.forEach(p=>{let d=p.sp*age,px=e.x+Math.cos(p.a)*d,py=e.y+Math.sin(p.a)*d;ctx.globalAlpha=k;ctx.fillStyle=p.kind<.35?'#fff8c2':p.kind<.7?'#ffb12e':'#ff4a20';ctx.beginPath();ctx.arc(px,py,p.r*k+1,0,Math.PI*2);ctx.fill()});ctx.restore()})}
+function draw(){drawWater();ctx.save();ctx.translate(W/2-player.x,H/2-player.y);
+ // floating buoy boundary, visibly tethered in the sea; it is scenery, not an invisible collision wall
+ const bx0=Math.max(-2500,Math.floor((player.x-W/2-100)/100)*100),bx1=Math.min(2500,Math.ceil((player.x+W/2+100)/100)*100);for(let x=bx0;x<=bx1;x+=100){drawBuoy(x,-2500);drawBuoy(x,2500)}const by0=Math.max(-2400,Math.floor((player.y-H/2-100)/100)*100),by1=Math.min(2400,Math.ceil((player.y+H/2+100)/100)*100);for(let y=by0;y<=by1;y+=100){drawBuoy(-2500,y);drawBuoy(2500,y)}drawBoundaryNet();drawSceneryShips()
+for(let i=0;i<14;i++){let x=Math.sin(i*67+time*.1)*W*.8,y=Math.cos(i*39+time*.08)*H*.8;ctx.strokeStyle='#d0f7ee';ctx.globalAlpha=.14;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,25,7,.3,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;
+foam.forEach(f=>{if(Math.abs(f.x-player.x)>W/2+60||Math.abs(f.y-player.y)>H/2+60)return;ctx.globalAlpha=f.life*1.8;ctx.fillStyle='#e2ffff';ctx.beginPath();ctx.arc(f.x,f.y,3+f.life*5,0,Math.PI*2);ctx.fill()});
+splashes.forEach(q=>{if(Math.abs(q.x-player.x)>W/2+100||Math.abs(q.y-player.y)>H/2+100)return;ctx.globalAlpha=Math.max(0,q.life);ctx.strokeStyle='#d7fbff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(q.x,q.y,q.r+(1-q.life)*52,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(q.x-8,q.y-4,4,0,Math.PI*2);ctx.arc(q.x+9,q.y+5,5,0,Math.PI*2);ctx.fill()});drawExplosions();
+shots.forEach(b=>{if(Math.abs(b.x-player.x)>W/2+80||Math.abs(b.y-player.y)>H/2+80)return;ctx.save();ctx.translate(b.x,b.y);ctx.fillStyle='#fff36a';ctx.shadowColor='#b9ffff';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill();ctx.restore()});ctx.globalAlpha=1;
+police.forEach(p=>{
+ if(Math.abs(p.x-player.x)>W/2+100||Math.abs(p.y-player.y)>H/2+100)return;drawSki(p.x,p.y,p.a,true);
+ // Health bar above each police jetski
+ const bw=42,bh=6,bx=p.x-bw/2,by=p.y-30;
+ ctx.fillStyle='#24333a';ctx.fillRect(bx,by,bw,bh);
+ ctx.fillStyle=p.hp>50?'#45df75':(p.hp>20?'#ffd34d':'#ff5555');
+ ctx.fillRect(bx,by,bw*Math.max(0,p.hp/p.maxHp),bh);
+ ctx.strokeStyle='#ffffffcc';ctx.lineWidth=1;ctx.strokeRect(bx,by,bw,bh);
+ ctx.fillStyle='#fff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(Math.max(0,p.hp)+' HP',p.x,by-3);
+});drawSki(player.x,player.y,player.a,false);ctx.restore();
+let grad=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);grad.addColorStop(0,'#00364b00');grad.addColorStop(1,'#00364b40');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);drawPoliceMarkers()}
+function drawPoliceMarkers(){
+ // Red edge markers point toward police jetskis outside the visible camera frame.
+ police.forEach(p=>{
+  const sx=W/2+(p.x-player.x), sy=H/2+(p.y-player.y);
+  if(sx>=24&&sx<=W-24&&sy>=24&&sy<=H-24)return;
+  const cx=W/2,cy=H/2,dx=sx-cx,dy=sy-cy;
+  const angle=Math.atan2(dy,dx),margin=38;
+  const tx=Math.max(margin,Math.min(W-margin,sx)),ty=Math.max(margin,Math.min(H-margin,sy));
+  // Intersect the direction ray with a safe screen-edge rectangle.
+  let scale=Math.min((W/2-margin)/Math.max(1,Math.abs(dx)),(H/2-margin)/Math.max(1,Math.abs(dy)));
+  const ex=cx+dx*scale,ey=cy+dy*scale;
+  ctx.save();ctx.translate(ex,ey);ctx.rotate(angle);
+  ctx.shadowColor='#ff1010';ctx.shadowBlur=7;
+  ctx.fillStyle='#ff2929';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-11,-12);ctx.lineTo(-7,0);ctx.lineTo(-11,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ff2424';ctx.shadowColor='#000';ctx.shadowBlur=4;
+  const label=Math.round(Math.hypot(dx,dy))+' m';ctx.fillText(label,ex+Math.cos(angle)*23,ey+Math.sin(angle)*23);ctx.restore();
+ });
+}
+let coins=+(localStorage.getItem('chaseCoins')||0),upgrades={speed:0,weapon:0},boatSkin=localStorage.getItem('chaseSkin')||'red';
+function refreshLobby(){let c=document.getElementById('coins');if(c)c.textContent=coins;const ov=document.getElementById('overlay');if(ov)ov.dataset.skin=boatSkin;document.querySelectorAll('.skinBtn').forEach(b=>b.classList.toggle('selected',b.dataset.skin===boatSkin));}
+// Lobby showcase can be rotated by dragging the boat.
+(()=>{const wrap=document.querySelector('.lobbyBoatWrap');if(!wrap)return;let down=false,lastX=0,yaw=0;wrap.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;wrap.setPointerCapture(e.pointerId)});wrap.addEventListener('pointermove',e=>{if(!down)return;yaw+=(e.clientX-lastX)*.65;lastX=e.clientX;wrap.style.setProperty('--yaw',yaw+'deg')});const stop=()=>down=false;wrap.addEventListener('pointerup',stop);wrap.addEventListener('pointercancel',stop);})();
+function chooseSkin(s){boatSkin=s;document.getElementById('overlay').dataset.skin=s;localStorage.setItem('chaseSkin',s);refreshLobby();tone(520,.06);}
+function openUpgrades(){refreshLobby();const list=document.getElementById('upgradeList');list.innerHTML='';[['speed','Kecepatan','Meningkatkan akselerasi dan top speed'],['weapon','Senjata','Meningkatkan damage auto-blaster']].forEach(([k,n,d])=>{let level=upgrades[k],cost=(level+1)*250;let row=document.createElement('div');row.className='upgradeLine';row.innerHTML='<div><b>'+n+' · LV '+level+'</b><div style="font-size:10px;color:#b8dfed;margin-top:4px">'+d+'</div></div><button '+(coins<cost?'disabled':'')+' data-action="buy" data-upgrade="'+k+'">UPGRADE '+cost+' 🪙</button>';list.appendChild(row)});document.getElementById('upgradeModal').style.display='flex';}
+function closeUpgrades(){document.getElementById('upgradeModal').style.display='none';refreshLobby();}
+function buyUpgrade(k){let cost=(upgrades[k]+1)*250;if(coins<cost)return;coins-=cost;upgrades[k]++;localStorage.setItem('chaseCoins',coins);localStorage.setItem('chaseUpgrades',JSON.stringify(upgrades));openUpgrades();refreshLobby();tone(760,.12);}
+try{let saved=JSON.parse(localStorage.getItem('chaseUpgrades')||'{}');upgrades.speed=saved.speed||0;upgrades.weapon=saved.weapon||0;}catch(e){}
+document.getElementById('overlay').dataset.skin=boatSkin;refreshLobby();
+function endGame(){if(over)return;over=true;running=false;turbo=false;drifting=false;release();if(engineGain&&audioCtx)engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.025);if(!deathFx){deathFx=true;makeExplosion(player.x,player.y,true,true);if(soundOn)defeatSound();}setTimeout(()=>{coins+=Math.floor(score/100);localStorage.setItem('chaseCoins',coins);document.getElementById('overlay').classList.add('lobby');document.getElementById('panel').className='lobbyPanel';document.getElementById('panel').innerHTML='<div class="lobbyTop"><div><div class="lobbyLogo">CHASE <span style="color:#ffcf57">LAUT LEPAS</span></div><div class="lobbyTag">RUN FINISHED · '+Math.floor(dist)+' M</div></div><div class="coinsPill">🪙 <span id="coins">'+coins+'</span></div></div><div class="lobbyScene"><div class="lobbySun"></div><div class="boatShadow"></div><div class="lobbyBoatWrap"><div class="lobbyBoat"><svg viewBox="0 0 520 220"><path d="M445 103 Q415 53 311 42 L170 51 Q98 68 56 111 Q36 133 69 153 Q120 188 260 190 Q390 185 445 103Z" fill="#8c1029"/><path d="M433 102 Q405 58 308 48 L176 57 Q102 75 66 112 Q51 130 78 148 Q135 178 260 180 Q382 173 433 102Z" fill="#e62c40"/><path d="M382 100 Q338 65 249 64 L155 78 Q108 94 83 118 Q137 147 256 157 Q355 149 382 100Z" fill="#f8f5ec"/><path d="M360 99 Q321 78 250 76 L174 88 Q133 100 108 117 Q159 138 260 145 Q331 137 360 99Z" fill="#ffc43d"/><path d="M245 82 Q289 74 330 91 L340 105 Q305 118 254 114 L218 103Z" fill="#122d45"/><path d="M254 86 Q287 80 320 94 L326 103 Q294 112 257 108Z" fill="#5cc7e8"/><text x="285" y="155" fill="#9b1930" font-size="18" font-weight="900" text-anchor="middle">CHASE</text></svg></div></div><div class="lobbySceneCaption">RUN OVER · TRY AGAIN</div></div><div class="lobbyGrid"><div class="lobbyCard"><h3>⚙️ PENINGKATAN</h3><p>Saldo koin: '+coins+'</p><button data-action="upgrades">BUKA PENINGKATAN</button></div><div class="lobbyCard"><h3>🎨 SKIN KAPAL</h3><p>Pilih warna sebelum bermain.</p><div class="skinRow"><button class="skinBtn" data-action="skin" data-skin="red">MERAH</button><button class="skinBtn" data-action="skin" data-skin="blue">BIRU</button><button class="skinBtn" data-action="skin" data-skin="gold">GOLD</button></div></div></div><div class="lobbyActions"><button class="lobbyAction upg" data-action="upgrades">⚙ PENINGKATAN</button><button class="lobbyAction start" data-action="start">▶ MAIN LAGI</button></div>';document.getElementById('overlay').style.display='flex';refreshLobby();const newWrap=document.querySelector('.lobbyBoatWrap');if(newWrap){let dragging=false,lastX=0,yaw=0;newWrap.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;newWrap.setPointerCapture(e.pointerId)});newWrap.addEventListener('pointermove',e=>{if(!dragging)return;yaw+=(e.clientX-lastX)*.65;lastX=e.clientX;newWrap.style.setProperty('--yaw',yaw+'deg')});newWrap.addEventListener('pointerup',()=>dragging=false);newWrap.addEventListener('pointercancel',()=>dragging=false)}},650)}
+// --- Audio engine: generated with Web Audio, no external files required ---
+let audioCtx=null,soundOn=true,engineOsc=null,engineGain=null,noiseBuffer=null;
+function initAudio(){if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  noiseBuffer=audioCtx.createBuffer(1,audioCtx.sampleRate*1.2,audioCtx.sampleRate);let data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();}
+  if(audioCtx.state==='suspended')audioCtx.resume();}
+function tone(freq,duration,type='sine',volume=.12,slide=0){if(!soundOn)return;initAudio();let o=audioCtx.createOscillator(),g=audioCtx.createGain(),now=audioCtx.currentTime;o.type=type;o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),now+duration);g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration)}
+function noiseSound(duration=.25,volume=.12,filter=1000){if(!soundOn)return;initAudio();let src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain(),now=audioCtx.currentTime;src.buffer=noiseBuffer;f.type='lowpass';f.frequency.value=filter;g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.001,now+duration);src.connect(f);f.connect(g);g.connect(audioCtx.destination);src.start(now);src.stop(now+duration)}
+function siren(){if(!soundOn||over)return; tone(520,.22,'square',.07,420);setTimeout(()=>{if(soundOn&&!over)tone(940,.22,'square',.07,-420)},170)}
+function defeatSound(){if(!soundOn)return;initAudio();let now=audioCtx.currentTime;const notes=[[440,.22],[370,.28],[294,.38],[220,.65]];notes.forEach((n,i)=>{let o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=now+i*.27;o.type='triangle';o.frequency.setValueAtTime(n[0],t);o.frequency.exponentialRampToValueAtTime(n[0]*.72,t+n[1]);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+n[1]);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+n[1]+.02)});noiseSound(.45,.12,500)}
+function updateEngineSound(){if(!soundOn||!audioCtx||!engineOsc)return;let target=.025+Math.min(player.v/430,.8)*.07+(turbo?.035:0);engineGain.gain.setTargetAtTime(target,audioCtx.currentTime,.08);engineOsc.frequency.setTargetAtTime(65+player.v*.55+(turbo?55:0),audioCtx.currentTime,.06)}
+document.getElementById('sound').onclick=()=>{soundOn=!soundOn;document.getElementById('sound').textContent=soundOn?'🔊 SOUND: ON':'🔇 SOUND: OFF';if(soundOn){initAudio();tone(660,.08)}else if(engineGain)engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.05)};
+// Collision: player hit ends run; police-to-police crashes destroy both with an explosion.
+function resolveCollisions(){
+ // Player-police collision takes priority.
+ for(const p of police){let dx=p.x-player.x,dy=p.y-player.y,d=Math.hypot(dx,dy)||.001;if(d<48){endGame();return;}}
+ const wrecked=new Set();
+ for(let i=0;i<police.length;i++){if(wrecked.has(i))continue;let p=police[i];
+  for(let j=i+1;j<police.length;j++){if(wrecked.has(j))continue;let q=police[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.001;
+   if(d<46){let cx=(p.x+q.x)/2,cy=(p.y+q.y)/2;makeExplosion(cx,cy,true);splashes.push({x:cx,y:cy,r:28,life:.8});wrecked.add(i);wrecked.add(j);break;}
+  }
+ }
+ if(wrecked.size){police=police.filter((_,idx)=>!wrecked.has(idx));score+=wrecked.size*150;}
+}
+function update(dt){if(!running||paused||over)return;time+=dt;if(grace>0)grace-=dt;
+let mag=Math.min(1,Math.hypot(joyX,joyY));if(mag>.08){
+ let aim=Math.atan2(joyY,joyX),diff=Math.atan2(Math.sin(aim-player.a),Math.cos(aim-player.a));
+ let turnRate=drifting?1.65:3.4;
+ player.a+=Math.max(-1,Math.min(1,diff))*dt*turnRate;
+ player.v+=(turbo?560:360)*(1+upgrades.speed*.08)*dt*mag;
+}
+player.v*=Math.pow(drifting?.988:.972,dt*60);
+player.v=Math.min(player.v,(turbo?430:285)*(1+upgrades.speed*.06));
+if(mag<.08)player.v*=Math.pow(.9,dt*60);
+let forwardX=Math.cos(player.a)*player.v,forwardY=Math.sin(player.a)*player.v;
+let sideX=-Math.sin(player.a),sideY=Math.cos(player.a);
+let slide=drifting?Math.min(1,Math.abs(joyX)*.95+.35):.08;
+let lateral=(drifting?joyX*player.v*.9:0);
+player.x+=(forwardX+sideX*lateral)*dt;
+player.y+=(forwardY+sideY*lateral)*dt;
+player.x=Math.max(-2600,Math.min(2600,player.x));player.y=Math.max(-2600,Math.min(2600,player.y));
+dist+=player.v*dt*.12;score=Math.floor(dist*10);
+if(fireClock>0)fireClock-=dt;
+if(fireClock<=0&&police.length){fireAuto();fireClock=.48;}
+shots.forEach(b=>{b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt;b.life-=dt;
+ for(let i=police.length-1;i>=0;i--){let p=police[i];if(Math.hypot(p.x-b.x,p.y-b.y)<25){
+  p.hp-=40+upgrades.weapon*10;
+  if(splashes.length>24)splashes.shift();splashes.push({x:p.x,y:p.y,r:8,life:.4});
+  if(p.hp<=0){makeExplosion(p.x,p.y,false);police.splice(i,1);score+=250;}
+  b.life=0;break;
+ }}
+});
+shots=shots.filter(b=>b.life>0);
+if(sprayCooldown>0)sprayCooldown-=dt;police.forEach(p=>{if(p.slow>0)p.slow=Math.max(0,p.slow-dt);let dx=player.x-p.x,dy=player.y-p.y,d=Math.hypot(dx,dy),aim=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(aim-p.a),Math.cos(aim-p.a));p.a+=Math.max(-1,Math.min(1,diff))*dt*2.2;let chaseFactor=p.slow>0?.38:1;p.x+=Math.cos(p.a)*p.v*105*chaseFactor*dt;p.y+=Math.sin(p.a)*p.v*105*chaseFactor*dt;});resolveCollisions();if(over)return;updateEngineSound();if(Math.floor(time*2)%8===0&&Math.random()<.025)siren();
+if(player.v>45&&Math.random()<.9){if(foam.length>55)foam.shift();foam.push({x:player.x-Math.cos(player.a)*23,y:player.y-Math.sin(player.a)*23,life:.4});if(soundOn&&Math.random()<.012)noiseSound(.1,.025,1600)}foam.forEach(f=>f.life-=dt);foam=foam.filter(f=>f.life>0);splashes.forEach(q=>q.life-=dt);splashes=splashes.filter(q=>q.life>0);
+if(Math.floor(time/12)>police.length-2&&police.length<4)police.push({x:(Math.random()-.5)*W,y:-H*.55,a:Math.PI/2,v:3.0+Math.random()*.25,hp:100,maxHp:100});
+document.getElementById('alert').textContent=grace>0?'WAKTU AMAN: '+Math.ceil(grace)+' DETIK':'POLISI SEDANG MENGEJAR!';document.getElementById('distance').textContent=Math.floor(dist);document.getElementById('score').textContent=score}
+let frameGate=0;const FRAME_MS=(Math.min(innerWidth,innerHeight)<800)?22:18;function loop(now){requestAnimationFrame(loop);if(now-frameGate<FRAME_MS)return;frameGate=now;let dt=Math.min((now-last)/1000||0,.04);last=now;if(running||paused){update(dt);updateExplosions(dt);if(player)draw();}else if(explosions.length){updateExplosions(dt);}}reset();last=performance.now();frameGate=last;requestAnimationFrame(loop);
+</script></body></html>
